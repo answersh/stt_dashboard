@@ -36,6 +36,7 @@ def load_and_preprocess_data():
         WHERE 1=1
         AND detail_intent_0523 IS NOT NULL
         AND connected_at >= '{start_date_str}' AND connected_at < '{end_date_str}'
+        AND asp_name != "테스트"
     """
     
     # 데이터 로드
@@ -136,6 +137,8 @@ def load_and_preprocess_contact_data():
                 )
             )
             AND TIMESTAMPDIFF(SECOND, c1.agent_connected_at, c1.disconnected_at) >= 20 # 연결시간 20초 미만 제거
+            AND asp_name != '테스트'
+            
     """
     
     # 데이터 로드

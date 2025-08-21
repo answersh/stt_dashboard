@@ -14,15 +14,17 @@ def plot_asp_age_heatmap(df_asp_age_cat, col1, col2, title='ASP별 연령대 비
     pivot_df_ratio = df_asp_age_cat.pivot(index=col2, columns=col1, values='ratio').fillna(0)
     pivot_df_cnt = df_asp_age_cat.pivot(index=col2, columns=col1, values='cnt').fillna(0)
 
-    # 70대 이상이 columns에 있는지 확인하고 정렬
+    # 70대 이상 비율이 높은 순으로 정렬
     if '70대 이상' in pivot_df_ratio.columns:
         pivot_df_ratio = pivot_df_ratio.sort_values('70대 이상', ascending=False)
-        pivot_df_cnt = pivot_df_cnt.loc[pivot_df_ratio.index] # ensure same order
+        pivot_df_cnt = pivot_df_cnt.loc[pivot_df_ratio.index]
 
-    # Create hover text
+    # tooltip text: 히트맵에 커서를 올렸을 경우 보여주는 정보
     hover_text = []
+    # r_idx : row_index
     for r_idx, r in pivot_df_ratio.iterrows():
         row_text = []
+        # r_idx로 각행(r)을 가져온 후 그 열(c_idx)을 값(c)로 반환 (ex: [('20대, 10.0),(70대 이상, 33.0)]
         for c_idx, c in r.items():
             ratio_val = pivot_df_ratio.loc[r_idx, c_idx]
             cnt_val = pivot_df_cnt.loc[r_idx, c_idx]
@@ -53,7 +55,8 @@ def plot_age_comparison(df_asp_age_cat, col1, col2, title='ASP별 연령대 그�
     """고령층 vs 젊은층 비율 비교"""
     # This function remains largely the same
     df_asp_age_cat['ratio'] = pd.to_numeric(df_asp_age_cat['ratio'], errors='coerce').fillna(0)
-    df_pivot = df_asp_age_cat.pivot(index=col1, columns=col2, values='ratio').fillna(0)
+    # index : y축(열 기준), column : x축(행 기준)
+    df_pivot = df_asp_age_cat.pivot(index=col1, columns=col2, values='ratio').fillna(0) 
     young_cols = ['10대 미만', '10대', '20대', '30대']
     middle_cols = ['40대', '50대']
     elderly_cols = ['60대', '70대 이상']
@@ -72,16 +75,25 @@ def plot_age_comparison(df_asp_age_cat, col1, col2, title='ASP별 연령대 그�
         '중장년층(40-50대)': middle,
         '고령층(60대이상)': elderly,
         'Unknown': unknown
-    }).sort_values('고령층(60대이상)', ascending=False)
-    fig = px.bar(comparison_df, x='ASP', y=['고령층(60대이상)', '중장년층(40-50대)', '젊은층(10-30대)', 'Unknown'], title=title, barmode='group', color_discrete_map={'젊은층(10-30대)': '#1f77b4', '중장년층(40-50대)': '#bcbd22', '고령층(60대이상)': '#ff7f0e', 'Unknown': '#2ca02c'})
-    fig.update_layout(xaxis=dict(title='ASP', tickangle=-45), yaxis=dict(title='비율(%)'), legend_title='연령대 그룹')
+    }).sort_values('고령층(60대이상)', ascending=False) # 고령층 높은 ASP(df_pivot.index)순으로 정렬
+    fig = px.bar(comparison_df, 
+                 x='ASP', 
+                 y=['고령층(60대이상)', '중장년층(40-50대)', '젊은층(10-30대)', 'Unknown'],
+                 title=title, 
+                 barmode='group', 
+                 color_discrete_map={'젊은층(10-30대)': '#1f77b4', '중장년층(40-50대)': '#bcbd22', '고령층(60대이상)': '#ff7f0e', 'Unknown': '#2ca02c'}
+                )
+    fig.update_layout(xaxis=dict(title='ASP', tickangle=-45),
+                      yaxis=dict(title='비율(%)'),
+                      legend_title='연령대 그룹'
+                     )
     return fig
 
 # Modified for fig3 requirements
 def plot_top_asp_by_age(df_asp_age_cat, col1, col2, top_n=5, title='연령대별 상위 5개 ASP'):
     """각 연령대별 상위 ASP 표시"""
     # Exclude '10대 미만' and 'Unknown'
-    age_order = ['10대', '20대', '30대', '40대', '50대', '60대', '70대 이상']
+    age_order = ['10대', '20대', '30대', '40대', '50대', '60대', '70대 이상', 'Unknown']
     age_categories = [cat for cat in age_order if cat in df_asp_age_cat[col2].unique()]
 
     fig = make_subplots(
@@ -133,20 +145,31 @@ def plot_crosstab_heatmap(df, title=""):
     if isinstance(df_for_plot.index, pd.MultiIndex):
         df_for_plot.index = df_for_plot.index.get_level_values(0).astype(str)
         df_for_plot = df_for_plot.groupby(df_for_plot.index).sum()
-
+    # IVR명이 A&B&C 인 경우 "&"기준 줄바꿈(<br>)적용, "ASP명 - 민생지원금"인 경우 "-"기준 줄바꿈(<br>)적용
     y_labels = [str(label).replace("&", "<br>") for label in df_for_plot.index]
     x_labels = [str(col).replace("-", "<br>") for col in df_for_plot.columns]
     z_data = df_for_plot.values
 
     fig = go.Figure(data=go.Heatmap(
-        z=z_data, x=x_labels, y=y_labels,
-        colorscale='Blues', text=z_data, texttemplate="%{text}",
-        textfont={"size":10}, hoverinfo='x+y+z'
+        z=z_data,
+        x=x_labels,
+        y=y_labels,
+        colorscale='Blues',
+        text=z_data,
+        texttemplate="%{text}",
+        textfont={"size":10},
+        hoverinfo='x+y+z'
     ))
     fig.update_layout(
-        title=title, xaxis_title="asp명", yaxis_title="IVR유형(1단계)",
-        xaxis=dict(tickangle=90), yaxis=dict(autorange='reversed'),
-        autosize=False, width=800, height=700, margin=dict(l=150)
+        title=title,
+        xaxis_title="asp명",
+        yaxis_title="IVR유형(1단계)",
+        xaxis=dict(tickangle=90),
+        yaxis=dict(autorange='reversed'),
+        autosize=False,
+        width=800,
+        height=700,
+        margin=dict(l=150)
     )
     fig.update_yaxes(tickfont=dict(size=12))
     return fig
@@ -155,19 +178,16 @@ def plot_crosstab_heatmap(df, title=""):
 def plot_top_line_chart(df, group_col, date_col='connected_at', cnt_col='cnt',
                         top_n=10, show_all=False, title=None, width=1000, height=600):
     """상위 N개 그룹의 시계열 라인 차트를 그리는 함수"""
-    from analysis import analyzer # This is not ideal, but follows original structure
-
-    # The original function had a local copy of cal_cnt_ratio, which is bad practice.
-    # Assuming analyzer.cal_cnt_ratio exists and works as intended.
-
-    # Determine top N groups
-    if show_all:
-        group_top = df[group_col].unique()
+    from analysis import analyzer # analyzer.cal_cnt_ratio 함수 사용을 위해
+    # 모두 보이기 (show_all=False로 기본값 설정됨)
+    if show_all: 
+        group_top = df[group_col].unique() # group_col : asp_name
         if title is None:
             title = "일별 문의 (전체)"
     else:
         group_top_df = analyzer.cal_cnt_ratio(df, group_col).sort_values(by='cnt', ascending=False).reset_index(drop=True)
-        group_top = group_top_df.head(top_n)[group_col]
+        # 상위 10(top_n=10)곳의 ASP만 보이게 설정
+        group_top = group_top_df.head(top_n)[group_col]  
         if title is None:
             title = f"Top {top_n} 일별 문의"
 
@@ -179,17 +199,24 @@ def plot_top_line_chart(df, group_col, date_col='connected_at', cnt_col='cnt',
     color_sequence = px.colors.qualitative.Plotly
 
     fig = px.line(
-        data_frame=df_cnt_filtered, x=date_col, y=cnt_col, color=group_col,
-        markers=True, category_orders={group_col: sorted_groups},
-        color_discrete_sequence=color_sequence, title=title
+        data_frame=df_cnt_filtered,
+        x=date_col,
+        y=cnt_col,
+        color=group_col,
+        markers=True,
+        category_orders={group_col: sorted_groups},
+        color_discrete_sequence=color_sequence,
+        title=title
     )
     fig.update_layout(
-        xaxis_title="기간", yaxis_title="문의 건수", legend_title=group_col,
+        xaxis_title="기간", 
+        yaxis_title="문의 건수", 
+        legend_title=group_col,
         width=width,
         height=height
     )
     # Let the dashboard handle the date formatting
-    fig.update_xaxes(dtick="D1", tickangle=45)
+    fig.update_xaxes(dtick="D1", tickangle=45) # dtick(눈금 간격) : D1(1일), D7(1주), M1(1달), Y1(1년) 
     return fig
 
 

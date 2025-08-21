@@ -10,7 +10,8 @@ def cal_cnt_ratio(df, *cols):
     - dropna=False : NaN값 반영
     """
     df_cnt = df.groupby(list(cols), dropna=False).size().reset_index(name='cnt')
-    group_cols = list(cols[:-1]) if len(cols) > 1 else list(cols)
+    group_cols = list(cols[:-1]) if len(cols) > 1 else list(cols) # asp_name 단위의 ratio를 구하기 위함
+    # df_cnt['sum_cnt'] : ratio를 구할 분모
     if group_cols:
         df_cnt['sum_cnt'] = df_cnt.groupby(group_cols, dropna=False)['cnt'].transform('sum')
     else:
